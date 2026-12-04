@@ -39,11 +39,9 @@ jobs:
         run: |
           Invoke-Expression "& {$(Invoke-RestMethod https://get.scoop.sh)} -RunAsAdmin"
           Join-Path $env:USERPROFILE 'scoop\shims' | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
-      - name: Add bucket from this checkout
-        run: scoop bucket add titl $env:GITHUB_WORKSPACE
       - name: Install titl
         run: |
-          scoop install titl/titl
+          scoop install .\bucket\titl.json
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Check installed version
         run: |
