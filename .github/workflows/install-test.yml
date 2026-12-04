@@ -1,0 +1,63 @@
+name: Install test
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - 'bucket/**'
+      - '.github/workflows/install-test.yml'
+  pull_request:
+    paths:
+      - 'bucket/**'
+      - '.github/workflows/install-test.yml'
+  workflow_run:
+    workflows:
+      - Excavator
+    types:
+      - completed
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: Install titl with Scoop
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.repository.default_branch || '' }}
+      - name: Install Scoop
+        run: |
+          Invoke-Expression "& {$(Invoke-RestMethod https://get.scoop.sh)} -RunAsAdmin"
+          Join-Path $env:USERPROFILE 'scoop\shims' | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      - name: Add bucket from this checkout
+        run: scoop bucket add titl $env:GITHUB_WORKSPACE
+      - name: Install titl
+        run: |
+          scoop install titl/titl
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Check installed version
+        run: |
+          $expected = (Get-Content bucket/titl.json -Raw | ConvertFrom-Json).version
+          $actual = titl --version
+          Write-Output "expected titl $expected, got $actual"
+          if ($actual -ne "titl $expected") { exit 1 }
+      - name: Run titl
+        run: |
+          titl --help
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          titl status
+      - name: Uninstall titl
+        run: |
+          scoop uninstall titl
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if (Get-Command titl -ErrorAction SilentlyContinue) { exit 1 }
