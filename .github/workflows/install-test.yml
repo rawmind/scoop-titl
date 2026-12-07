@@ -59,3 +59,30 @@ jobs:
           scoop uninstall titl
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           if (Get-Command titl -ErrorAction SilentlyContinue) { exit 1 }
+
+  clean:
+    name: Install titl with Scoop on a clean Windows
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      IMAGE: mcr.microsoft.com/windows/servercore:ltsc2022
+      SMOKE_URL: https://raw.githubusercontent.com/rawmind/titl/master/scripts/clean-windows-smoke.ps1
+      CLIP_URL: https://raw.githubusercontent.com/ggml-org/whisper.cpp/master/samples/jfk.wav
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.repository.default_branch || '' }}
+      - name: Download the smoke test and clip
+        run: |
+          curl.exe -sfL -o clean-windows-smoke.ps1 $env:SMOKE_URL
+          curl.exe -sfL -o jfk.wav $env:CLIP_URL
+      - name: scoop install and titl install without the Visual C++ runtime
+        run: |
+          docker pull $env:IMAGE
+          docker run --rm -e GITHUB_TOKEN=${{ github.token }} -v "${{ github.workspace }}:C:\w" $env:IMAGE `
+            powershell -NoProfile -ExecutionPolicy Bypass -File C:\w\scripts\clean-install-test.ps1 `
+            -Manifest C:\w\bucket\titl.json -Smoke C:\w\clean-windows-smoke.ps1 -Wav C:\w\jfk.wav
+          if ($LASTEXITCODE -ne 0) { throw "clean install test failed (exit code $LASTEXITCODE)" }
