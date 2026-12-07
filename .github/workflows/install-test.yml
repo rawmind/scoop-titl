@@ -6,10 +6,12 @@ on:
       - master
     paths:
       - 'bucket/**'
+      - 'scripts/**'
       - '.github/workflows/install-test.yml'
   pull_request:
     paths:
       - 'bucket/**'
+      - 'scripts/**'
       - '.github/workflows/install-test.yml'
   workflow_run:
     workflows:
@@ -68,8 +70,8 @@ jobs:
         shell: pwsh
     env:
       IMAGE: mcr.microsoft.com/windows/servercore:ltsc2022
-      SMOKE_URL: https://raw.githubusercontent.com/rawmind/titl/master/scripts/clean-windows-smoke.ps1
-      CLIP_URL: https://raw.githubusercontent.com/ggml-org/whisper.cpp/master/samples/jfk.wav
+      SMOKE_URL: https://raw.githubusercontent.com/rawmind/titl/842e886daa38e8fd47731f6070eabc52bc4ac0c8/scripts/clean-windows-smoke.ps1
+      CLIP_URL: https://raw.githubusercontent.com/ggml-org/whisper.cpp/5eaee0cc9024eb9e9a99469199920c8b7f5cb9ec/samples/jfk.wav
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -78,7 +80,9 @@ jobs:
       - name: Download the smoke test and clip
         run: |
           curl.exe -sfL -o clean-windows-smoke.ps1 $env:SMOKE_URL
+          if ($LASTEXITCODE) { throw "cannot download $env:SMOKE_URL" }
           curl.exe -sfL -o jfk.wav $env:CLIP_URL
+          if ($LASTEXITCODE) { throw "cannot download $env:CLIP_URL" }
       - name: scoop install and titl install without the Visual C++ runtime
         run: |
           docker pull $env:IMAGE
